@@ -57,6 +57,7 @@ const sampleClub = {
   ],
   "essays.json": [
     {
+      id: "essay1",
       title: "On walking",
       url: "https://example.com/1",
       words: 1800,
@@ -64,8 +65,13 @@ const sampleClub = {
       author: "Ada Example",
       handle: "ada-example",
       week: 1,
+      summary: "A short story about a walk that goes on longer than planned.",
+      quote: null,
+      themes: ["Walking"],
+      textFile: "essays/essay1.txt",
     },
     {
+      id: "essay2",
       title: "Notes on bread",
       url: "https://example.com/2",
       words: 950,
@@ -73,8 +79,28 @@ const sampleClub = {
       author: "Ben Example",
       handle: "ben-example",
       week: 1,
+      summary: "Why baking bread every week became a habit worth keeping.",
+      quote: null,
+      themes: [],
+      textFile: null,
     },
   ],
+  "essays/essay1.txt":
+    "She left the house at six and meant to be back by seven. By nine she was still walking.",
+  "themes.json": {
+    computedAt: now,
+    overview: null,
+    themes: [
+      {
+        name: "Walking",
+        summary: "Going out on foot.",
+        essays: ["https://example.com/1"],
+        pairs: [],
+      },
+    ],
+    phrases: [],
+    writerPairs: [],
+  },
   "messages.json": [],
   "ideas.json": [],
   "events.json": [],
@@ -151,7 +177,9 @@ try {
           { path: `${CLUB_DIR}/README.md`, content: Buffer.from(CLUB_README) },
           ...Object.entries(sampleClub).map(([name, value]) => ({
             path: `${CLUB_DIR}/${name}`,
-            content: Buffer.from(JSON.stringify(value, null, 1)),
+            content: Buffer.from(
+              typeof value === "string" ? value : JSON.stringify(value, null, 1),
+            ),
           })),
         ]
       : []),
