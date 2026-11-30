@@ -49,6 +49,7 @@ import {
 
 const pt = (ms: number) => `${fmtDay(ms)}, ${fmtTime(ms)} PT`;
 const iso = (ms: number) => new Date(ms).toISOString();
+const ESSAY_TEXT_MAX = 200_000; // characters per essay
 const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
 
 // ---------- Called by /api/improve (server secret) ----------
@@ -113,8 +114,22 @@ export const snapshot = query({
         .collect()
     ).filter((m) => !m.bot);
 
+    // What /themes and the essay cards show: Claude's summary, quote, and themes.
+    const themeRow = await ctx.db.query("themes").first();
+    const summaryOf = new Map(
+      (themeRow?.summaries ?? []).map((x) => [x.essayId, x.summary]),
+    );
+    const quoteOf = new Map(
+      (themeRow?.quotes ?? []).map((x) => [x.essayId, x.quote]),
+    );
+    const themesOf = new Map<Id<"essays">, string[]>();
+    for (const t of themeRow?.themes ?? [])
+      for (const eid of t.essayIds)
+        themesOf.set(eid, [...(themesOf.get(eid) ?? []), t.name]);
+
     // Like the progress board and profiles: rejected essays don't show.
     const essays = [];
+    const urlOf = new Map<Id<"essays">, string>();
     const byMember = new Map<Id<"members">, Doc<"essays">[]>();
     for (const e of await ctx.db.query("essays").collect())
       byMember.set(e.memberId, [...(byMember.get(e.memberId) ?? []), e]);
@@ -126,7 +141,9 @@ export const snapshot = query({
         for (const eid of s.essayIds) weekOf.set(eid, s.week);
       for (const e of list) {
         if (e.review === "rejected") continue;
+        urlOf.set(e._id, e.url);
         essays.push({
+          id: e._id,
           title: e.title,
           url: e.url,
           words: e.wordCount ?? null,
@@ -135,6 +152,9 @@ export const snapshot = query({
           author: author.name,
           handle: author.handle,
           week: weekOf.get(e._id) ?? null,
+          summary: summaryOf.get(e._id) ?? null,
+          quote: quoteOf.get(e._id) ?? null,
+          themes: themesOf.get(e._id) ?? [],
         });
       }
     }
@@ -246,10 +266,57 @@ export const snapshot = query({
           committedAt: m.committedAt ? iso(m.committedAt) : null,
         })),
       essays,
+      // /themes, with essays given by URL (essays.json).
+      themes: {
+        computedAt: themeRow?.computedAt ? iso(themeRow.computedAt) : null,
+        overview: themeRow?.overview ?? null,
+        themes: (themeRow?.themes ?? []).map((t) => ({
+          name: t.name,
+          summary: t.summary,
+          essays: t.essayIds.flatMap((x) => urlOf.get(x) ?? []),
+          pairs: (t.pairs ?? []).map((p) => ({
+            kind: p.kind,
+            why: p.why,
+            essays: p.essayIds.flatMap((x) => urlOf.get(x) ?? []),
+          })),
+        })),
+        phrases: (themeRow?.phrases ?? []).map((p) => ({
+          phrase: p.phrase,
+          essays: p.essayIds.flatMap((x) => urlOf.get(x) ?? []),
+        })),
+        writerPairs: (themeRow?.writerPairs ?? []).map((p) => ({
+          why: p.why,
+          essays: p.essayIds.flatMap((x) => urlOf.get(x) ?? []),
+        })),
+      },
       ideas,
       events,
       improvements,
     };
+  },
+});
+
+// The text read from each essay's public page for /themes (essayTexts), paged since
+// essays can be long. Rejected essays are left out, like in `snapshot`.
+export const essayTexts = query({
+  args: {
+    secret: v.string(),
+    id: v.id("improvements"),
+    token: v.string(),
+    paginationOpts: paginationOptsValidator,
+  },
+  handler: async (ctx, { secret, id, token, paginationOpts }) => {
+    checkServerSecret(secret);
+    await settingUp(ctx, id, token);
+    const result = await ctx.db.query("essayTexts").paginate(paginationOpts);
+    const page = [];
+    for (const t of result.page) {
+      if (!t.text) continue;
+      const essay = await ctx.db.get(t.essayId);
+      if (!essay || essay.review === "rejected") continue;
+      page.push({ essayId: t.essayId, text: t.text.slice(0, ESSAY_TEXT_MAX) });
+    }
+    return { ...result, page };
   },
 });
 
