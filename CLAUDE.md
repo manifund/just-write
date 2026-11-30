@@ -330,6 +330,7 @@ Images:
 - The runner reports steps through `runner.report` and its result through `chatTasks.finish` (it can't reach `/api/improve`).
 - Convex stops the sandbox when the run ends (the route's `stop` request).
 - The data is what any member sees, never emails, payments, or settings, and never #check-ins text (only who, when, and length).
+- It includes each essay's saved page text (`chatTasks.essayTexts`, paged, into `/tmp/club/essays/`) and the /themes output (summaries, quotes, and theme names on each essay in `essays.json`, the rest in `themes.json`), so it can answer questions about what the essays say, like which are fiction.
 - Thread briefs for both kinds also reduce check-ins to that, and code-run briefs leave out chat tasks' results, since PRs are public.
 - If the agent returns a post, `finish` posts it as Claude (`messages.postedFrom`, shown with "Posted for <name>", deletable by that member).
 - Posts go in one of `CHAT_POST_CHANNELS` (never #check-ins), within `CHAT_POSTS_PER_MEMBER`/`CHAT_POSTS_PER_DAY`.
