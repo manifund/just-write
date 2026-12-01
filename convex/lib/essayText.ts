@@ -307,3 +307,34 @@ export async function notionText(href: string): Promise<string | null> {
   const text = lines.join("\n").trim();
   return text ? text : null;
 }
+
+// Substack's own word count for a post, from its public post API (`/api/v1/posts/<slug>`,
+// which custom-domain Substacks serve too). Posts behind a free-subscriber wall only show a
+// preview on the page, so their text alone undercounts. Null when the page isn't a Substack
+// post or the API doesn't answer.
+export async function substackWordCount(
+  href: string,
+  html: string,
+): Promise<number | null> {
+  let url: URL;
+  try {
+    url = new URL(href);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" || !html.includes("substackcdn.com"))
+    return null;
+  const slug = url.pathname.match(/^\/p\/([\w-]+)\/?$/)?.[1];
+  if (!slug) return null;
+  const res = await fetch(`${url.origin}/api/v1/posts/${slug}`, {
+    headers: { accept: "application/json" },
+    redirect: "error",
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok) return null;
+  const data = (await res.json()) as { wordcount?: unknown } | null;
+  const n = data?.wordcount;
+  return typeof n === "number" && Number.isFinite(n) && n > 0
+    ? Math.round(n)
+    : null;
+}

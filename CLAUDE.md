@@ -68,6 +68,7 @@ Use `bun` and `bunx` for everything, never `npm` or `npx`. There are no tests.
 An essay without a week also joins an earlier slot whose essays' word counts add up to under 1,000 (`MIN_WORDS`); an essay with no count fills its slot.
 A writer can re-read one of their essays' word counts with "Recount words" in their essay list on `/home` (`essays.recount`), until the first deadline after they registered it (`recountUntil`), so words added later can't make an earlier week count.
 After that, only admins can recount it ("Recount" on `/admin`).
+For Substack posts, the count is the larger of the page text and Substack's own `wordcount` from its post API (`essayText.ts#substackWordCount`), since posts behind a subscribe wall only show a preview.
 A writer can mark an essay "Extra" in its week picker on `/home` (`week: EXTRA_WEEK`, 0); `fillSlots` skips it, so it shows as a small ring after the four squares on the progress board, past a thin divider.
 On the progress board, essays beyond what a week needs show as tiny dots under that week's square.
 The picker also has "Extra, under Week n" for any week, whatever the deadline (`week: -n`); it counts for nothing and shows as a tiny dot under that week's square.

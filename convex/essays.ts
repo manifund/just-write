@@ -13,7 +13,7 @@ import { themesRow } from "./lib/essayCard";
 import { previewableUrl } from "./lib/linkMeta";
 import { forgetActivity } from "./lib/activity";
 import { postMessage } from "./lib/messages";
-import { notionText, readPage } from "./lib/essayText";
+import { notionText, readPage, substackWordCount } from "./lib/essayText";
 import { emptyDoc } from "./lib/richtext";
 import {
   DEADLINES,
@@ -63,7 +63,14 @@ async function readEssay(
     if (!html) return { title: null, wordCount: null };
     // Notion pages are built by scripts, so their text comes from Notion's page API.
     const notion = await notionText(url).catch(() => null);
-    return { title: extractTitle(html), wordCount: countWords(notion ?? html) };
+    const counted = countWords(notion ?? html);
+    // Substack posts behind a subscribe wall only show a preview, so take Substack's own count.
+    const substack = await substackWordCount(res.url || url, html).catch(
+      () => null,
+    );
+    const wordCount =
+      substack !== null ? Math.max(substack, counted ?? 0) : counted;
+    return { title: extractTitle(html), wordCount };
   } catch {
     return { title: null, wordCount: null };
   }
