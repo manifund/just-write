@@ -252,7 +252,7 @@ function CardFrame({
   const showImage = image && broken !== image;
   return (
     <div
-      className={`group/card relative flex flex-col border-l-[3px] ${accent} bg-cream-deep ${inRow ? "w-60 shrink-0 snap-start" : "max-w-[22rem]"}`}
+      className={`group/card relative flex min-w-0 flex-col border-l-[3px] ${accent} bg-cream-deep ${inRow ? "w-60 shrink-0 snap-start" : "max-w-[22rem]"}`}
     >
       {onHide && (
         <button
@@ -288,14 +288,14 @@ function CardFrame({
           </span>
           {title && (
             <span
-              className={`font-display leading-[1.2] font-[450] text-pretty ${inRow ? "line-clamp-2 " : ""}${compact ? "text-[14px]" : "text-[16px]"}`}
+              className={`font-display leading-[1.2] font-[450] text-pretty [overflow-wrap:anywhere] ${inRow ? "line-clamp-2 " : ""}${compact ? "text-[14px]" : "text-[16px]"}`}
             >
               {title}
             </span>
           )}
           {description && (
             <span
-              className={`text-[12.5px] leading-[1.35] text-ink-muted ${compact || inRow ? "line-clamp-2" : "line-clamp-3"}`}
+              className={`text-[12.5px] leading-[1.35] text-ink-muted [overflow-wrap:anywhere] ${compact || inRow ? "line-clamp-2" : "line-clamp-3"}`}
             >
               {description}
             </span>
