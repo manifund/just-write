@@ -3,7 +3,7 @@
 import { useMutation, useQuery } from "convex/react";
 import { ConvexError } from "convex/values";
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import {
   closeImprovement,
   mergeImprovement,
@@ -12,6 +12,8 @@ import {
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import type { ImprovementCard as Card } from "@/convex/improvements";
+import { markdownToDoc } from "@/convex/lib/markdown";
+import { cleanBody } from "@/convex/lib/richtext";
 import { chatLinkClick } from "@/lib/chat-url";
 import { addToComposer } from "./composer";
 import { usePortal } from "./context";
@@ -21,6 +23,27 @@ import { useNow } from "./util";
 function duration(ms: number) {
   const s = Math.max(0, Math.round(ms / 1000));
   return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}s`;
+}
+
+// Claude's reply text. Agents write links as Markdown or bare https:// addresses, so it goes
+// through the same converter as chat-task posts (no @mentions) to make them clickable.
+function Summary({ text }: { text: string }) {
+  const body = useMemo(() => {
+    try {
+      return cleanBody(JSON.stringify(markdownToDoc(text, () => null))).body;
+    } catch {
+      return null;
+    }
+  }, [text]);
+  return (
+    <div className="text-[17px] leading-[1.35]">
+      {body ? (
+        <RichText body={body} />
+      ) : (
+        <p className="whitespace-pre-line">{text}</p>
+      )}
+    </div>
+  );
 }
 
 // The card for a chat message: it subscribes to its run itself, so progress updates re-run
@@ -78,11 +101,7 @@ function ChatTaskCard({ card, isAdmin }: { card: Card; isAdmin: boolean }) {
 
   return (
     <div className="flex max-w-[38rem] flex-col gap-2.5 py-1">
-      {card.summary && (
-        <p className="text-[17px] leading-[1.35] whitespace-pre-line">
-          {card.summary}
-        </p>
-      )}
+      {card.summary && <Summary text={card.summary} />}
       {card.status === "failed" && (
         <p className="text-[15px] text-ink-muted">
           {card.stopped
@@ -234,11 +253,7 @@ export function ImprovementCard({
       {card.title && card.status !== "answered" && (
         <p className="font-[700]">{card.title}</p>
       )}
-      {card.summary && (
-        <p className="text-[17px] leading-[1.35] whitespace-pre-line">
-          {card.summary}
-        </p>
-      )}
+      {card.summary && <Summary text={card.summary} />}
       <Outcome card={card} isAdmin={isAdmin} />
       <details className="group/steps text-[14px] text-ink-muted">
         <summary className="w-fit cursor-pointer list-none select-none hover:text-ink">
