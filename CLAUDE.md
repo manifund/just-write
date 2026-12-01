@@ -353,6 +353,7 @@ Images:
 - Posts go in one of `CHAT_POST_CHANNELS` (never #check-ins), within `CHAT_POSTS_PER_MEMBER`/`CHAT_POSTS_PER_DAY`.
 - Otherwise the post stays on the card as a draft with "Use this draft", which adds it to the viewer's own message box (`composer.tsx#addToComposer`).
 - Posts are a Markdown subset converted by `convex/lib/markdown.ts` and cleaned by `cleanBody`.
+- Claude's reply text on every card (`summary`) goes through the same converter in the browser (`improvement.tsx#Summary`, no mentions), so its links are clickable.
 - Smoke-test with `bun scripts/improve-try.ts --chat "<request>"` (made-up data, same firewall, dry run).
 
 **Terms text lives in `lib/terms.ts`** as plain data (strings, or runs with links). Both the `/commit` page and the email render from it, so edit terms there, not in JSX.
