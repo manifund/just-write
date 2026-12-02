@@ -47,7 +47,7 @@ function useNarrow() {
 }
 
 // The program is one month: the grid always shows Sun Nov 1 through the first week of
-// December (the wrap party is Dec 2). Sessions just outside stretch it by up to two weeks;
+// December (the wrap party is Dec 3). Sessions just outside stretch it by up to two weeks;
 // anything further out is only in the list view.
 const PROGRAM_FIRST = "2026-11-01";
 const PROGRAM_END = "2026-12-05";
