@@ -82,7 +82,7 @@ export function Home() {
                 , {until(DEADLINES[nextIdx], now)} from now.
               </>
             ) : (
-              <>November is over. The wrap party is Dec 2.</>
+              <>November is over. The wrap party is Thursday, Dec 3.</>
             )}
           </p>
         )}
