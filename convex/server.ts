@@ -1011,3 +1011,55 @@ async function announceMerge(ctx: MutationCtx, r: Doc<"improvements">) {
     ),
   });
 }
+
+// Admin fix-up for the December 2026 deposit review, run by scripts/refund-fixes.ts:
+// corrects an essay's link, title, word count, posting time, or week, or registers an
+// essay a writer forgot to add (given their handle). Doesn't post to #published.
+export const fixEssay = mutation({
+  args: {
+    secret: v.string(),
+    essayId: v.optional(v.id("essays")),
+    handle: v.optional(v.string()),
+    set: v.object({
+      url: v.optional(v.string()),
+      title: v.optional(v.string()),
+      wordCount: v.optional(v.number()),
+      submittedAt: v.optional(v.number()),
+      week: v.optional(v.number()),
+    }),
+  },
+  handler: async (ctx, { secret, essayId, handle, set }) => {
+    checkServerSecret(secret);
+    if (essayId) {
+      const before = await ctx.db.get(essayId);
+      if (!before) throw new ConvexError("No such essay.");
+      await ctx.db.patch(essayId, set);
+      return { essayId, before, after: await ctx.db.get(essayId) };
+    }
+    if (!handle) throw new ConvexError("Give an essayId or a handle.");
+    const member = await ctx.db
+      .query("members")
+      .withIndex("by_handle", (q) => q.eq("handle", handle))
+      .unique();
+    if (!member) throw new ConvexError(`No member with handle ${handle}.`);
+    const { url, title, submittedAt } = set;
+    if (!url || !title || submittedAt === undefined)
+      throw new ConvexError("A new essay needs url, title, and submittedAt.");
+    const existing = await ctx.db
+      .query("essays")
+      .withIndex("by_url", (q) => q.eq("url", url))
+      .first();
+    if (existing)
+      return { essayId: existing._id, before: existing, after: existing };
+    const id = await ctx.db.insert("essays", {
+      memberId: member._id,
+      url,
+      title,
+      submittedAt,
+      wordCount: set.wordCount,
+      week: set.week,
+      review: "pending",
+    });
+    return { essayId: id, before: null, after: await ctx.db.get(id) };
+  },
+});
