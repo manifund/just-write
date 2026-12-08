@@ -165,7 +165,7 @@ const FIXES: Fix[] = [
     set: { wordCount: 1355 },
   },
   {
-    group: "minutes-late",
+    group: "jasmine",
     who: "Jasmine Li",
     why: "Week 3 posted 9:02 PM (2 minutes late), 1,717 words.",
     essayId: "j978ytt326pz2593ra38rswj8h8jv4wt",
